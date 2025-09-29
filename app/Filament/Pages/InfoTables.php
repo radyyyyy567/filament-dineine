@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use Filament\Pages\Page;
+
+class InfoTables extends Page
+{
+    protected static ?string $navigationIcon = 'heroicon-o-information-circle';
+    protected static ?string $slug = 'info';
+    protected static string $view = 'filament.pages.info-tables';
+
+    protected static ?string $title = 'Info';
+    protected static ?string $navigationLabel = 'Info';
+
+    // Optional: control who sees this page
+    public static function canAccess(): bool
+    {
+         return auth()->check() && auth()->user()->can('create_breaktime');
+    }
+    
+}
