@@ -1,158 +1,182 @@
 <?php
-
 namespace App\Livewire;
 
-use App\Models\Breaktime;
-use Carbon\Carbon;
-use Filament\Forms\Components\DatePicker;
-use Filament\Tables\Filters\Filter;
-use Livewire\Component;
 use App\Models\Shift;
-use Filament\Tables;
-use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Table;
-use Filament\Tables\TableComponent;
-use Illuminate\Database\Eloquent\Builder;
-class ShiftDashboard extends TableComponent
+use Carbon\Carbon;
+use Filament\Pages\Page;
+use Filament\Infolists;
+use Filament\Infolists\Infolist;
+use Filament\Infolists\Concerns\InteractsWithInfolists;
+use Filament\Infolists\Contracts\HasInfolists;
+
+class ShiftDashboard extends Page implements HasInfolists
 {
-    use InteractsWithTable;
+    use InteractsWithInfolists;
+
+    protected static ?string $navigationIcon = 'heroicon-o-clock';
+    
+    protected static string $view = 'livewire.shift-dashboard';
+    
+    protected static ?string $title = '';
 
     public $selectedDate;
-
-    protected static ?string $model = Shift::class;
+    public $filterType = 'next'; // 'next', 'previous', 'specific'
+    public $shiftRecord;
 
     public function mount(): void
     {
         $this->selectedDate = now()->format('Y-m-d');
+        $this->loadShiftRecord();
     }
 
-    public function table(Table $table): Table
+    public function loadShiftRecord(): void
     {
-        
-        return $table
-        
-            ->query(
-    function () {
-        // Look for the next upcoming shift
-        $nextShift = Shift::where('day', '>=', now())
-            ->orderBy('day', 'asc')
-            ->first();
-
-        if ($nextShift) {
-            return Shift::where('id', $nextShift->id);
+        if ($this->filterType === 'specific' && $this->selectedDate) {
+            // Get shift for specific date
+            $this->shiftRecord = Shift::whereDate('day', Carbon::parse($this->selectedDate))->first();
+        } elseif ($this->filterType === 'next') {
+            // Get next upcoming shift
+            $this->shiftRecord = Shift::where('day', '>=', now())
+                ->orderBy('day', 'asc')
+                ->first();
+            
+            // If no upcoming shift, get the latest past shift
+            if (!$this->shiftRecord) {
+                $this->shiftRecord = Shift::where('day', '<', now())
+                    ->orderBy('day', 'desc')
+                    ->first();
+            }
+        } elseif ($this->filterType === 'previous') {
+            // Get latest past shift
+            $this->shiftRecord = Shift::where('day', '<', now())
+                ->orderBy('day', 'desc')
+                ->first();
         }
+    }
 
-        // Otherwise, get the latest past shift
-        $lastShift = Shift::where('day', '<', now())
-            ->orderBy('day', 'desc')
-            ->first();
+    public function updatedFilterType(): void
+    {
+        $this->loadShiftRecord();
+    }
 
-        if ($lastShift) {
-            return Shift::where('id', $lastShift->id);
+    public function updatedSelectedDate(): void
+    {
+        if ($this->filterType === 'specific') {
+            $this->loadShiftRecord();
         }
-
-        // If no records at all
-        return Shift::query()->whereRaw('1=0');
-    }
-)
-
-            ->columns(components: [
-
-                TextColumn::make('day')->dateTime('d M Y H:i')->sortable(),
-                TextColumn::make('stiwed'),
-                TextColumn::make('tray'),
-                TextColumn::make('tong_sampah'),
-                TextColumn::make('inventaris'),
-                TextColumn::make('kain_lap_waiters'),
-                TextColumn::make('mushola'),
-                TextColumn::make('clear_up_pondok'),
-                TextColumn::make('lap_piring_dapur'),
-                TextColumn::make('tas'),
-                TextColumn::make('mematikan_lampu'),
-                TextColumn::make('pondok_a'),
-                TextColumn::make('pondok_b'),
-                TextColumn::make('pondok_c'),
-                TextColumn::make('pondok_d'),
-                TextColumn::make('bar'),
-                TextColumn::make('off'),
-            ])->defaultSort('day', 'ascending')
-            ->selectable(false)
-            ->striped()
-            ->filters([
-                Filter::make('created_at')
-                    ->label('Filter Tanggal Dibuat')
-                    ->form([
-                        DatePicker::make('created_from')->label('Dari Tanggal'),
-                        DatePicker::make('created_until')->label('Sampai Tanggal'),
-                    ])
-                    ->query(
-                        fn(Builder $query, array $data): Builder =>
-                        $query
-                            ->when($data['created_from'], fn($q, $date) => $q->whereDate('created_at', '>=', $date))
-                            ->when($data['created_until'], fn($q, $date) => $q->whereDate('created_at', '<=', $date))
-                    ),
-
-                Filter::make('day')
-                    ->label('Filter Hari/Tanggal Breaktime (Range)')
-                    ->form([
-                        DatePicker::make('day_from')->label('Dari Hari'),
-                        DatePicker::make('day_until')->label('Sampai Hari'),
-                    ])
-                    ->query(
-                        fn(Builder $query, array $data): Builder =>
-                        $query
-                            ->when($data['day_from'], fn($q, $date) => $q->whereDate('day', '>=', $date))
-                            ->when($data['day_until'], fn($q, $date) => $q->whereDate('day', '<=', $date))
-                    ),
-
-                // ✅ New exact date filter
-                Filter::make('exact_day')
-                    ->label('Filter Tanggal (Tepat)')
-                    ->form([
-                        DatePicker::make('day')
-                            ->label('Tanggal')
-                            ->placeholder('Pilih tanggal'),
-                    ])
-                    ->query(
-                        fn(Builder $query, array $data): Builder =>
-                        $query->when($data['day'], fn($q, $date) => $q->whereDate('day', $date))
-                    ),
-
-                Filter::make('today')
-                    ->label('Hari Ini')
-                    ->query(fn(Builder $query): Builder => $query->whereDate('day', Carbon::today()))
-                    ->toggle(),
-
-                Filter::make('this_week')
-                    ->label('Minggu Ini')
-                    ->query(
-                        fn(Builder $query): Builder =>
-                        $query->whereBetween('day', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()])
-                    )
-                    ->toggle(),
-
-                Filter::make('this_month')
-                    ->label('Bulan Ini')
-                    ->query(
-                        fn(Builder $query): Builder =>
-                        $query->whereMonth('day', Carbon::now()->month)
-                            ->whereYear('day', Carbon::now()->year)
-                    )
-                    ->toggle(),
-            ])
-
-            ->paginated(false);
     }
 
-    public function render()
+    public function getShiftInfolistProperty(): Infolist
     {
-        return view('livewire.shift-dashboard');
-    }
-
-    public function makeFilamentTranslatableContentDriver(): \Filament\Support\Contracts\TranslatableContentDriver|null
-    {
-        return null;
+        return $this->makeInfolist()
+            ->record($this->shiftRecord)
+            ->schema([
+                Infolists\Components\Section::make('Shift Details')
+                    ->schema([
+                        Infolists\Components\TextEntry::make('day')
+                            ->label('Date & Time')
+                            ->dateTime('l, d F Y - H:i')
+                            ->size(Infolists\Components\TextEntry\TextEntrySize::Large)
+                            ->weight('bold')
+                            ->color('primary')
+                            ->icon('heroicon-o-calendar'),
+                        
+                        Infolists\Components\TextEntry::make('stiwed')
+                            ->label('Stiwed')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('tray')
+                            ->label('Tray')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('tong_sampah')
+                            ->label('Tong Sampah')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('inventaris')
+                            ->label('Inventaris')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('kain_lap_waiters')
+                            ->label('Kain Lap Waiters')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('mushola')
+                            ->label('Mushola')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('clear_up_pondok')
+                            ->label('Clear Up Pondok')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('lap_piring_dapur')
+                            ->label('Lap Piring Dapur')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('tas')
+                            ->label('Tas')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('mematikan_lampu')
+                            ->label('Mematikan Lampu')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-user'),
+                        
+                        Infolists\Components\TextEntry::make('pondok_a')
+                            ->label('Pondok A')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-map-pin'),
+                        
+                        Infolists\Components\TextEntry::make('pondok_b')
+                            ->label('Pondok B')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-map-pin'),
+                        
+                        Infolists\Components\TextEntry::make('pondok_c')
+                            ->label('Pondok C')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-map-pin'),
+                        
+                        Infolists\Components\TextEntry::make('pondok_d')
+                            ->label('Pondok D')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-map-pin'),
+                        
+                        Infolists\Components\TextEntry::make('bar')
+                            ->label('Bar')
+                            ->placeholder('Not assigned')
+                            ->icon('heroicon-o-map-pin'),
+                        
+                        Infolists\Components\TextEntry::make('off')
+                            ->label('Off Duty')
+                            ->placeholder('None')
+                            ->icon('heroicon-o-x-circle'),
+                        
+                        Infolists\Components\TextEntry::make('break_1')
+                            ->label('Break 1')
+                            ->placeholder('None')
+                            ->icon('heroicon-o-pause-circle'),
+                        
+                        Infolists\Components\TextEntry::make('break_2')
+                            ->label('Break 2')
+                            ->placeholder('None')
+                            ->icon('heroicon-o-pause-circle'),
+                        
+                        Infolists\Components\TextEntry::make('break_3')
+                            ->label('Break 3')
+                            ->placeholder('None')
+                            ->icon('heroicon-o-pause-circle'),
+                    ])
+                    ->columns(2),
+            ]);
     }
 }

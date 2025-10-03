@@ -71,7 +71,7 @@ class ShiftnightResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+
                 ]),
             ]);
     }
@@ -86,7 +86,7 @@ class ShiftnightResource extends Resource
     public static function getPages(): array
     {
         return [
- 
+            'index' => Pages\ListShiftnights::route('/'),
             'create' => Pages\CreateShiftnight::route('/create'),
             'edit' => Pages\EditShiftnight::route('/{record}/edit'),
         ];

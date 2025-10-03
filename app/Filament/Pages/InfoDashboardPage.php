@@ -7,7 +7,17 @@ use Filament\Pages\Page;
 class InfoDashboardPage extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-home';
-    protected static ?string $navigationLabel = 'Dashboard';
+    protected static ?string $navigationLabel = 'Dashboadrd';
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        // Example: Only register if the user is an admin
+        return false;
+    }
+
+    
+
+
     protected static string $view = 'filament.pages.info-dashboard-page';
 
     public string $selectedDate = '';
@@ -18,5 +28,5 @@ class InfoDashboardPage extends Page
     }
 
 
-    
+
 }

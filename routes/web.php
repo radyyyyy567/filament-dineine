@@ -15,3 +15,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return redirect('admin/login');
 });
+
+Route::get('/admin', function () {
+    return redirect('admin/info-dashboard-page');
+});

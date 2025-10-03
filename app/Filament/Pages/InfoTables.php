@@ -10,6 +10,11 @@ class InfoTables extends Page
     protected static ?string $slug = 'info';
     protected static string $view = 'filament.pages.info-tables';
 
+    public static function shouldRegisterNavigation(): bool
+{
+    // Example: Only register if the user is an admin
+    return false;
+}
     protected static ?string $title = 'Info';
     protected static ?string $navigationLabel = 'Info';
 

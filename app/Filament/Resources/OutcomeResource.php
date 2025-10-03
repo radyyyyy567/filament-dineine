@@ -5,14 +5,18 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\OutcomeResource\Pages;
 use App\Filament\Resources\OutcomeResource\RelationManagers;
 use App\Models\Outcome;
+use Carbon\Carbon;
 use Filament\Forms;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class OutcomeResource extends Resource
@@ -22,7 +26,17 @@ class OutcomeResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
     protected static ?string $navigationLabel = 'Pembelian';
 
-    
+
+    public static function canDelete(Model $record): bool
+    {
+        return auth()->user()?->can('delete_outcome');
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        // Example: Only register if the user is an admin
+        return false;
+    }
 
     public static function getBreadcrumb(): string
     {
@@ -32,7 +46,7 @@ class OutcomeResource extends Resource
     {
         return $form
             ->schema(components: [
-              
+
 
                 TextInput::make('deskripsi')
                     ->label('Deskripsi')
@@ -43,12 +57,14 @@ class OutcomeResource extends Resource
                     ->label('Jumlah')
                     ->required()
                     ->maxLength(255),
+               TextInput::make('harga')
+    ->label('Harga')
+    ->required()
+    ->numeric()
+    ->extraInputAttributes(['oninput' => "this.value = this.value.replace(/[^0-9]/g, '')"])
+    ->maxLength(11)
 
-                TextInput::make('harga')
-                    ->label('Harga')
-                    ->required()
-                    ->maxLength(255),
-                
+
             ]);
 
     }
@@ -57,26 +73,60 @@ class OutcomeResource extends Resource
     {
         return $table
             ->columns([
-            
+
                 TextColumn::make('deskripsi')->label('Deskripsi')->searchable(),
                 TextColumn::make('jumlah')->label('Jumlah'),
-                TextColumn::make('harga')->label('Harga'),
+                TextColumn::make('harga')->label('Harga')->numeric(),
                 TextColumn::make('created_at')->label('Tanggal')->dateTime(),
                 TextColumn::make('user.name')
                     ->label('Dibeli Oleh')
-                    ->description(fn(Outcome $record): string => $record->user->name ?? '')
+                    
                     ->searchable()
                     ->sortable(),
-            ])
+            ])->defaultSort('created_at', 'desc')
             ->filters([
-                //
+
+                Filter::make('day')
+                    ->label('Filter Tanggal Dibuat')
+                    ->form([
+                        DatePicker::make('date')->label('Tanggal'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when(
+                                $data['date'],
+                                fn(Builder $q, $date) => $q->whereDate('created_at', $date),
+                            );
+                    }),
+
+                Filter::make('today')
+                    ->label('Hari Ini')
+                    ->query(fn(Builder $query): Builder => $query->whereDate('created_at', Carbon::today()))
+                    ->toggle(),
+
+                Filter::make('this_week')
+                    ->label('Minggu Ini')
+                    ->query(
+                        fn(Builder $query): Builder =>
+                        $query->whereBetween('created_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()])
+                    )
+                    ->toggle(),
+
+                Filter::make('this_month')
+                    ->label('Bulan Ini')
+                    ->query(
+                        fn(Builder $query): Builder =>
+                        $query->whereMonth('created_at', Carbon::now()->month)
+                            ->whereYear('created_at', Carbon::now()->year)
+                    )
+                    ->toggle(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+
                 ]),
             ]);
     }

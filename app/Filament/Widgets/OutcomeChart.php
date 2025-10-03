@@ -36,9 +36,24 @@ public function getOptions(): array
 
     return [
         'chart' => [
-            'type' => 'line',
-            'height' => 350,
+        'type' => 'line',
+        'height' => 350,
+        'toolbar' => [
+            'show' => true,
+            'tools' => [
+                'download' => true,   // hanya ini yang aktif
+                'selection' => false,
+                'zoom' => false,
+                'zoomin' => true,
+                'zoomout' => true,
+                'pan' => false,
+                'reset' => false,   
+            ],
         ],
+        // 'zoom' => [
+        //     'enabled' => false,
+        // ],
+    ],
         'series' => [
             [
                 'name' => 'Income',

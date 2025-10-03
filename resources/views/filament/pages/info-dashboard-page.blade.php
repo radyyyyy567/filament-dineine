@@ -4,7 +4,7 @@
 
         <div class="space-y-4">
             <div class="space-y-2">
-                <h2 class="text-xl font-bold">Piket Siang</h2>
+                <h2 class="text-xl font-bold">Piket Pagi</h2>
                 <livewire:shift-dashboard :selected-date="$selectedDate" wire:key="shift" />
             </div>
 
@@ -13,10 +13,7 @@
                 <livewire:shiftnight-dashboard :selected-date="$selectedDate" wire:key="shift" />
             </div>
 
-            <div class="space-y-2">
-                <h2 class="text-xl font-bold">Break Time</h2>
-                <livewire:breaktime-dashboard :selected-date="$selectedDate" wire:key="break" />
-            </div>
+          
         </div>
     </div>
 </x-filament-panels::page>

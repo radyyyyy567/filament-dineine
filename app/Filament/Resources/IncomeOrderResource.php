@@ -6,18 +6,21 @@ use App\Filament\Resources\IncomeOrderResource\Pages;
 use App\Filament\Resources\IncomeOrderResource\RelationManagers;
 use App\Models\IncomeOrder;
 use App\Models\Order;
+use Carbon\Carbon;
 use Filament\Forms;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Number;
 
 class IncomeOrderResource extends Resource
 {
@@ -38,6 +41,11 @@ class IncomeOrderResource extends Resource
         return 'Laporan Penjualan';
     }
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-list';
     protected static ?string $navigationLabel = 'Laporan Penjualan';
     
@@ -54,7 +62,6 @@ class IncomeOrderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            // Filter to only show completed orders for income reporting
             ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'done'))
             ->columns([
                 TextColumn::make('user.name')
@@ -65,12 +72,7 @@ class IncomeOrderResource extends Resource
                 TextColumn::make('total_price')
                     ->label('Total Harga')
                     ->money('IDR')
-                    ->sortable()
-                    ->summarize([
-                        Sum::make()
-                            ->label('Total Pendapatan')
-                            ->money('IDR')
-                    ]),
+                    ->sortable(),
                     
                 ViewColumn::make('item')
                     ->label('Items')
@@ -94,8 +96,11 @@ class IncomeOrderResource extends Resource
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
-                Filter::make('month')
-                    ->label('Filter by Month')
+
+
+
+                Filter::make('periode')
+                    ->label('Filter Periode')
                     ->form([
                         Select::make('month')
                             ->options([
@@ -113,7 +118,8 @@ class IncomeOrderResource extends Resource
                                 '12' => 'Desember',
                             ])
                             ->label('Bulan')
-                            ->placeholder('Pilih Bulan'),
+                            ->placeholder('Semua Bulan')
+                            ->native(false),
                             
                         Select::make('year')
                             ->options(function () {
@@ -126,42 +132,51 @@ class IncomeOrderResource extends Resource
                             })
                             ->label('Tahun')
                             ->placeholder('Pilih Tahun')
-                            ->default(date('Y')),
+                            
+                            ->native(false),
                     ])
                     ->query(function (Builder $query, array $data) {
-                        if (!empty($data['month'])) {
+                        if (!empty($data['month']) || !empty($data['year'])) {
+                            if (!empty($data['month'])) {
                             $query->whereMonth('created_at', $data['month']);
-                        }
-                        if (!empty($data['year'])) {
+                            if (!empty($data['year'])) {
                             $query->whereYear('created_at', $data['year']);
                         }
-                    }),
-                    
-                Filter::make('status')
-                    ->label('Filter by Status')
-                    ->form([
-                        Select::make('status')
-                            ->options([
-                                'done' => 'Done',
-                                'pending' => 'Pending',
-                                'cancel' => 'Cancel',
-                            ])
-                            ->label('Status')
-                            ->placeholder('Semua Status'),
-                    ])
-                    ->query(function (Builder $query, array $data) {
-                        if (!empty($data['status'])) {
-                            $query->where('status', $data['status']);
                         }
+                        }
+                        
+                         else {
+                            $query->whereDate('created_at', Carbon::today());
+                        }
+                        
+                    })
+                    ->indicateUsing(function (array $data): array {
+                        $indicators = [];
+                        
+                        $monthNames = [
+                            '01' => 'Januari', '02' => 'Februari', '03' => 'Maret',
+                            '04' => 'April', '05' => 'Mei', '06' => 'Juni',
+                            '07' => 'Juli', '08' => 'Agustus', '09' => 'September',
+                            '10' => 'Oktober', '11' => 'November', '12' => 'Desember',
+                        ];
+                        
+                        if (!empty($data['month'])) {
+                            $indicators['month'] = 'Bulan: ' . ($monthNames[$data['month']] ?? $data['month']);
+                        }
+                        
+                        if (!empty($data['year'])) {
+                            $indicators['year'] = 'Tahun: ' . $data['year'];
+                        }
+                        
+                        return $indicators;
                     }),
             ])
+            ->filtersLayout(Tables\Enums\FiltersLayout::AboveContent)
             ->actions([
                 // Add actions if needed
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+               
             ]);
     }
 
@@ -177,7 +192,6 @@ class IncomeOrderResource extends Resource
         return [
             'index' => Pages\ListIncomeOrders::route('/'),
             'create' => Pages\CreateIncomeOrder::route('/create'),
-            
             'edit' => Pages\EditIncomeOrder::route('/{record}/edit'),
         ];
     }

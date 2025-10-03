@@ -33,14 +33,25 @@ class ShiftsTable extends TableComponent implements HasTable
                         fn($state) =>
                         Carbon::parse($state)->locale('id')->translatedFormat('l d F Y')
                     )->sortable()->searchable(),
-                TextColumn::make('stiwed'),
+                   TextColumn::make('stiwed'),
                 TextColumn::make('tray'),
                 TextColumn::make('tong_sampah'),
                 TextColumn::make('inventaris'),
+                TextColumn::make('kain_lap_waiters'),
+                TextColumn::make('mushola'),
+                TextColumn::make('clear_up_pondok'),
+                TextColumn::make('lap_piring_dapur'),
+                TextColumn::make('tas'),
+                TextColumn::make('mematikan_lampu'),
                 TextColumn::make('pondok_a'),
+                TextColumn::make('pondok_b'),
+                TextColumn::make('pondok_c'),
+                TextColumn::make('pondok_d'),
                 TextColumn::make('bar'),
                 TextColumn::make('off'),
-                TextColumn::make('user.name')->label('Dibuat Oleh'),
+                TextColumn::make('break_1'),
+                TextColumn::make('break_2'),
+                TextColumn::make('break_3'),
             ])
             ->filters([
                 //

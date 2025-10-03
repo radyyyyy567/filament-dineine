@@ -26,8 +26,14 @@ class MenuResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
     protected static ?string $navigationLabel = 'Menu';
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 3;
 
+
+        public static function shouldRegisterNavigation(): bool
+{
+    // Example: Only register if the user is an admin
+    return false;
+}
   public static function canCreate(): bool
     {
         return auth()->user()?->can('create_menu');

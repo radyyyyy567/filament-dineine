@@ -197,10 +197,10 @@ class MakeOrderPage extends Page
             // Karena Anda tidak meng-extends EditRecord/CreateRecord,
             // metode submit Anda bertanggung jawab untuk mengarahkan pengguna.
             // Panggil getRedirectUrl() di sini.
-            redirect()->to($this->getRedirectUrl());
+            redirect()->to('/admin/orders/pending');
 
 
-        } catch (ValidationException $e) {
+        } catch (ValidationException $e) {  
             throw $e;
         } catch (\Exception $e) {
             Notification::make()

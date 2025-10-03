@@ -17,13 +17,15 @@ class IncomeChart extends ApexChartWidget
 public function getOptions(): array
 {
     // Query orders, sum total_price grouped by month
-    $orders = Order::select(
-            DB::raw('MONTH(created_at) as month'),
-            DB::raw('SUM(total_price) as total')
-        )
-        ->groupBy(DB::raw('MONTH(created_at)'))
-        ->orderBy(DB::raw('MONTH(created_at)'))
-        ->pluck('total', 'month');
+  $orders = Order::select(
+        DB::raw('MONTH(created_at) as month'),
+        DB::raw('SUM(total_price) as total')
+    )
+    ->where('status', 'done') // hanya ambil status done
+    ->groupBy(DB::raw('MONTH(created_at)'))
+    ->orderBy(DB::raw('MONTH(created_at)'))
+    ->pluck('total', 'month');
+
 
     // Prepare months labels (1 → Jan, 2 → Feb, ...)
     $allMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -35,10 +37,26 @@ public function getOptions(): array
     }
 
     return [
-        'chart' => [
-            'type' => 'line',
-            'height' => 350,
+     'chart' => [
+        'type' => 'line',
+        'height' => 350,
+        'toolbar' => [
+            'show' => true,
+            'tools' => [
+                'download' => true,   // hanya ini yang aktif
+                'selection' => false,
+                'zoom' => false,
+                'zoomin' => true,
+                'zoomout' => true,
+                'pan' => false,
+                'reset' => false,   
+            ],
         ],
+        // 'zoom' => [
+        //     'enabled' => false,
+        // ],
+    ],
+        
         'series' => [
             [
                 'name' => 'Income',

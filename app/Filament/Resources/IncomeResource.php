@@ -25,6 +25,7 @@ public static function shouldRegisterNavigation(): bool
 {
     return false;
 }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -35,6 +36,7 @@ public static function shouldRegisterNavigation(): bool
             ]);
     }
 
+    
     public static function table(Table $table): Table
     {
         return $table

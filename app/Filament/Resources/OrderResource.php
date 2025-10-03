@@ -5,9 +5,11 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Filament\Resources\OrderResource\RelationManagers;
 use App\Models\Order;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\MultiSelect;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -20,10 +22,10 @@ use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-
 
 class OrderResource extends Resource
 {
@@ -35,6 +37,12 @@ class OrderResource extends Resource
 
     protected static ?int $navigationSort = 0;
 
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        // Example: Only register if the user is an admin
+        return false;
+    }
     public static function getBreadcrumb(): string
     {
         return 'Pesanan'; // 👈 replaces "Users" in breadcrumbs
@@ -56,15 +64,9 @@ class OrderResource extends Resource
 
             // Pending orders link
             NavigationItem::make()
-                ->label('Pesanan Pending')
+                ->label('Pesanan')
                 ->icon('heroicon-o-clock')
                 ->url(static::getUrl('pending')),
-
-            // Success orders link
-            NavigationItem::make()
-                ->label('Pesanan Selesai')
-                ->icon('heroicon-o-check-circle')
-                ->url(static::getUrl('success')),
         ];
     }
 
@@ -98,6 +100,14 @@ class OrderResource extends Resource
             TextColumn::make('user.name')->label('Waitress'),
             TextColumn::make('total_price')->money('IDR'),
             TextColumn::make('description')->label('Catatan'),
+            TextColumn::make('updated_at')
+                ->label('Selesai pada')
+                ->formatStateUsing(function ($state, $record) {
+                    return $record->status === 'pending'
+                        ? '-'
+                        : $state?->format('d-m-Y H:i'); // format tanggal kalau ada
+                }),
+
         ];
         if (!$isPendingPage) {
             $columns = array_merge($columns, [
@@ -126,48 +136,47 @@ class OrderResource extends Resource
             ->modifyQueryUsing(function (Builder $query) use ($isPendingPage) {
 
                 if ($isPendingPage) {
-                    return $query->where('status', 'pending')->orderByDesc('created_at');
+                    return $query->where('status', 'pending')->orderByDesc('updated_at');
                 }
 
                 // For 'index' (all orders), don't filter by status
-                return $query->orderByDesc('created_at');
+                return $query->orderByDesc('updated_at');
             })
             ->recordUrl(null)
 
 
             ->columns($columns)
-            ->filters([
-                //
-            ])
+            
             ->actions([
                 // Done button - only show on pending page
                 Tables\Actions\Action::make(name: 'order_done')
                     ->label('Done')
                     ->icon('heroicon-o-check')
                     ->color('success')
-                    ->visible(function ($record) { return $record->status === 'pending'; })
+                    ->visible(function ($record) {
+                        return $record->status === 'pending'; })
                     ->requiresConfirmation()
                     ->action(function ($record) {
                         $items = json_decode($record->item, true);
-                        
+
 
                         foreach ($items as $index => $item) {
                             if (!($item['checked'] ?? false)) {
                                 $menu = \App\Models\Menu::where('name', $item['name'])->first();
-                                unset($items[$index]); 
+                                unset($items[$index]);
                                 if ($menu) {
                                     $menu->increment('quantity', amount: $item['qty']);
                                 }
                             }
                         }
 
-                        
-                            $record->status = 'done';
-                            $record->item = json_encode($items);
-                            $record->total_price = $record->temp_price ?? 0;
-                            $record->save();
-                            return redirect()->route('filament.admin.resources.orders.index');
-                        
+
+                        $record->status = 'done';
+                        $record->item = json_encode($items);
+                        $record->total_price = $record->temp_price ?? 0;
+                        $record->save();
+                        return redirect()->route('filament.admin.resources.orders.index');
+
                     }),
 
 
@@ -175,7 +184,8 @@ class OrderResource extends Resource
                     ->label('Cancel Item')
                     ->icon('heroicon-o-x-circle')
                     ->color(color: 'danger')
-                    ->visible(function ($record) { return $record->status === 'pending'; })
+                    ->visible(function ($record) {
+                        return $record->status === 'pending'; })
                     ->requiresConfirmation()
                     ->action(function ($record) {
                         $items = json_decode($record->item, true);
@@ -212,12 +222,46 @@ class OrderResource extends Resource
                     ->url(fn(Order $record) => OrderResource::getUrl('create', ['recordId' => $record->id]))
                     ->disabled(fn(Order $record) => $record->status !== 'pending')
                     ->color(fn(Order $record) => $record->status === 'pending' ? 'primary' : 'gray')
+                    ->visible(fn($record) => $record->status === 'pending'),
+            ])->filters([
+                 Filter::make('updated_at')
+                    ->label('Filter Tanggal Dibuat')
+                    ->form([
+                        DatePicker::make('date')->label('Tanggal'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when(
+                                $data['date'],
+                                fn(Builder $q, $date) => $q->whereDate('updated_at', $date),
+                            );
+                    }),
+
+                 Filter::make('today')
+                    ->label('Hari Ini')
+                    ->query(fn(Builder $query): Builder => $query->whereDate('updated_at', Carbon::today()))
+                    ->toggle(),
+
+                Filter::make('this_week')
+                    ->label('Minggu Ini')
+                    ->query(
+                        fn(Builder $query): Builder =>
+                        $query->whereBetween('updated_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()])
+                    )
+                    ->toggle(),
+
+                Filter::make('this_month')
+                    ->label('Bulan Ini')
+                    ->query(
+                        fn(Builder $query): Builder =>
+                        $query->whereMonth('updated_at', Carbon::now()->month)
+                            ->whereYear('updated_at', Carbon::now()->year)
+                    )
+                    ->toggle(),
             ])
+            
             ->bulkActions([
-                Tables\Actions\DeleteBulkAction::make(),
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+
             ]);
     }
 
@@ -233,7 +277,6 @@ class OrderResource extends Resource
         return [
             'index' => Pages\ListOrders::route('/'),
             'pending' => Pages\PendingOrders::route('/pending'),
-            'success' => Pages\CompletedOrders::route('/success'),
             'create' => Pages\MakeOrderPage::route('/make/{recordId?}'),
             'edit' => Pages\EditOrder::route('/{record}/edit'),
         ];

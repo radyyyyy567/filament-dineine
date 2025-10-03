@@ -15,7 +15,14 @@ class IncomeChartPage extends Page
     
     protected static ?string $navigationLabel = 'Statistik Pendapatan';
     
+    
     protected static ?int $navigationSort = 8;
+
+        public static function shouldRegisterNavigation(): bool
+{
+    // Example: Only register if the user is an admin
+    return false;
+}
 
     protected function getHeaderWidgets(): array
     {

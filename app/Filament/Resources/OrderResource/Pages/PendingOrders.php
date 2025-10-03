@@ -27,10 +27,5 @@ class PendingOrders extends ListRecords
         return [];
     }
 
-    protected function getHeaderActions(): array
-    {
-        return [
-            Actions\CreateAction::make()->label("Pesan"),
-        ];
-    }
+   
 }

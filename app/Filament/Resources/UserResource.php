@@ -27,6 +27,12 @@ class UserResource extends Resource
     }
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
+        public static function shouldRegisterNavigation(): bool
+{
+    // Example: Only register if the user is an admin
+    return false;
+}
+
 
     protected static ?int $navigationSort = 10;
 
@@ -35,12 +41,12 @@ class UserResource extends Resource
         return $form
             ->schema([
                 //
-                TextInput::make('name'),
-                TextInput::make('email'),
-                TextInput::make('password')
+                TextInput::make('name')->required(),
+                TextInput::make('email')->required()->unique(ignoreRecord: true),
+                TextInput::make('password')->required(fn ($context) => $context === 'create')
                     ->password()
                     ->revealable(),
-                Select::make('roles')
+                Select::make('roles')->required()
                     ->label('Role')
                     ->relationship('roles', 'name')
                     ->default(function () {
@@ -67,9 +73,7 @@ class UserResource extends Resource
                 Tables\Actions\EditAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+                
             ]);
     }
 

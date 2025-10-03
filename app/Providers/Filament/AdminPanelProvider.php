@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\CustomDashboard;
 use App\Filament\Pages\IncomeChartPage;
 use App\Filament\Pages\OutcomeChartPage;
 use Filament\Http\Middleware\Authenticate;
@@ -31,16 +32,21 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->darkMode(false)
             ->colors([
                 'primary' => Color::Amber,
             ])
+
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
-                Pages\Dashboard::class,
                 IncomeChartPage::class,
                 OutcomeChartPage::class,
+                CustomDashboard::class
             ])
+            
+            ->brandLogo( fn () => view('logo')) // 👈 Add your logo
+            // ->brandLogoHeight('10rem')
             
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([

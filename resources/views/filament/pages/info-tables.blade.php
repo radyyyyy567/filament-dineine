@@ -3,7 +3,7 @@
     <div class="space-y-4">
         <div class="space-y-2">
         <div class="flex items-center justify-between">
-                <h2 class="text-xl font-bold">Piket Siang</h2>
+                <h2 class="text-xl font-bold">Piket Pagi</h2>
                 <x-filament::button tag="a" href="{{ url('admin/shifts/create') }}">
                     Jadwalkan piket
                 </x-filament::button>
@@ -17,22 +17,11 @@
                 <x-filament::button tag="a" href="{{ url('admin/shiftnights/create') }}">
                     Jadwalkan piket
                 </x-filament::button>
-
             </div>
             <livewire:shiftnights-table />
         </div>
 
-        <div class="space-y-2">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xl font-bold">Break Time</h2>
-                <x-filament::button tag="a" href="{{ url('admin/breaktimes/create') }}">
-                    Jadwalkan break time
-                </x-filament::button>
-
-            </div>
-
-            <livewire:breaktimes-table />
-        </div>
+      
 
     </div>
 

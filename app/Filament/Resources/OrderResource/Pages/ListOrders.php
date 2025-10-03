@@ -18,10 +18,10 @@ class ListOrders extends ListRecords
         return 'Semua Pesanan'; // 👈 custom page title
     }
 
-    // protected function getTableQuery(): Builder
-    // {
-    //     return parent::getTableQuery()->where('status', '!=', 'pending');
-    // }
+    protected function getTableQuery(): Builder
+    {
+        return parent::getTableQuery()->where('status', '!=', 'pending');
+    }
 
     protected function getTableActions(): array
     {
@@ -50,10 +50,5 @@ class ListOrders extends ListRecords
         ];
     }
 
-    protected function getHeaderActions(): array
-    {
-        return [
-            Actions\CreateAction::make()->label("Pesan"),
-        ];
-    }
+    
 }

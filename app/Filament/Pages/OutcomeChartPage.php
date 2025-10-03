@@ -17,6 +17,12 @@ class OutcomeChartPage extends Page
     
     protected static ?int $navigationSort = 9;
 
+       public static function shouldRegisterNavigation(): bool
+{
+    // Example: Only register if the user is an admin
+    return false;
+}
+
     protected function getHeaderWidgets(): array
     {
         return [
